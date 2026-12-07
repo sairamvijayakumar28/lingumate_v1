@@ -1,0 +1,318 @@
+export type StepType = 'mcq' | 'fill' | 'rewrite' | 'order' | 'listen' | 'speak';
+export interface LessonStep {
+  id: string; type: StepType; prompt: string; options?: string[]; words?: string[]; answers: string[]; explanation: string;
+}
+export type LessonKind = 'grammar' | 'vocabulary' | 'conversation' | 'speaking';
+export interface Lesson {
+  id: string; title: string; kind: LessonKind; level: string; unit: number; minutes: number; summary: string; tags: string[]; steps: LessonStep[];
+}
+export const UNITS = [
+  { n: 1, title: 'Unit 1', subtitle: 'First words', bg: 'bg-brand-500 border-brand-600' },
+  { n: 2, title: 'Unit 2', subtitle: 'Everyday English', bg: 'bg-duo-blue border-duo-blueDark' },
+  { n: 3, title: 'Unit 3', subtitle: 'Real conversations', bg: 'bg-duo-purple border-purple-600' },
+  { n: 4, title: 'Unit 4', subtitle: 'Confident speaker', bg: 'bg-duo-orange border-orange-600' },
+];
+
+type S = Omit<LessonStep, 'id'>;
+const mcq = (prompt: string, answer: string, options: string[], explanation: string): S => ({ type: 'mcq', prompt, answers: [answer], options, explanation });
+const fill = (prompt: string, answers: string[], explanation: string): S => ({ type: 'fill', prompt, answers, explanation });
+const rw = (wrong: string, answers: string | string[], explanation: string): S => ({ type: 'rewrite', prompt: `Correct it: ${wrong}`, answers: Array.isArray(answers) ? answers : [answers], explanation });
+const ord = (sentence: string, explanation?: string): S => ({ type: 'order', prompt: 'Put the words in the right order', answers: [sentence], words: sentence.replace(/[.?!]+$/, '').split(' '), explanation: explanation ?? `Correct sentence: ${sentence}` });
+const lis = (sentence: string): S => ({ type: 'listen', prompt: 'Type what you hear', answers: [sentence], explanation: `The sentence was: ${sentence}` });
+const say = (sentence: string): S => ({ type: 'speak', prompt: 'Say this sentence aloud', answers: [sentence], explanation: `Try again, slowly: ${sentence}` });
+
+function lesson(id: string, title: string, kind: LessonKind, level: string, unit: number, summary: string, tags: string[], steps: S[]): Lesson {
+  return { id, title, kind, level, unit, minutes: Math.max(3, Math.round(steps.length * 0.8)), summary, tags, steps: steps.map((s, i) => ({ ...s, id: `${id}-${i + 1}` })) };
+}
+
+export const LESSONS: Lesson[] = [
+  // ---------------- Unit 1: First words ----------------
+  lesson('greetings', 'Greetings & politeness', 'conversation', 'beginner', 1, 'Say hello, ask how someone is, and be polite.', ['common'], [
+    mcq('Which greeting is best in the morning?', 'Good morning', ['Good morning', 'Good night', 'Good bye'], 'Good morning is used until about noon.'),
+    mcq('Someone asks "How are you?" Best reply:', 'I am fine, thank you.', ['I am fine, thank you.', 'Yes, I am.', 'My name is fine.'], 'Answer with how you feel, then say thank you.'),
+    ord('Nice to meet you.'),
+    mcq('You did not hear someone. You say:', 'Sorry, could you repeat that?', ['Sorry, could you repeat that?', 'What you said?', 'Say again me.'], 'Could you ... ? is a polite request.'),
+    fill('Thank you very ___ (much / many).', ['much'], 'We say "thank you very much".'),
+    lis('How are you today?'),
+    say('Good morning, how are you?'),
+  ]),
+  lesson('introductions', 'Introducing yourself', 'conversation', 'beginner', 1, 'Natural ways to introduce yourself.', ['common'], [
+    rw('Myself Ravi.', 'My name is Ravi.', 'In English we say "My name is ..." or "I am ...".'),
+    mcq('Which is natural?', 'Nice to meet you.', ['Nice to meet you.', 'Pleased to see your face.', 'I am glad to see you face.'], 'This is the common greeting when you meet someone.'),
+    rw('I have 20 years.', 'I am 20 years old.', 'We use "be" for age: I am 20 years old.'),
+    mcq('Choose the best question.', 'What do you do?', ['What do you do?', 'What you do?', 'What are you do?'], 'This asks about someone\'s job or study.'),
+    fill('I ___ from Chennai.', ['am'], 'I am from Chennai.'),
+    ord('I am from Chennai.'),
+    say('Hello, my name is Ravi.'),
+  ]),
+  lesson('be-verb', 'am / is / are', 'grammar', 'beginner', 1, 'Choose the right form of "be".', ['sva'], [
+    mcq('I ___ a student.', 'am', ['am', 'is', 'are'], 'I goes with am.'),
+    mcq('She ___ my sister.', 'is', ['am', 'is', 'are'], 'He, she and it go with is.'),
+    mcq('They ___ at home.', 'are', ['am', 'is', 'are'], 'We, you and they go with are.'),
+    fill('We ___ friends (am / is / are).', ['are'], 'We are friends.'),
+    rw('He are my brother.', 'He is my brother.', 'He takes is.'),
+    mcq('Which is correct?', 'It is a good book.', ['It are a good book.', 'It is a good book.', 'It am a good book.'], 'It takes is.'),
+    ord('They are very happy.'),
+  ]),
+  lesson('present-simple', 'Present simple: he / she / it', 'grammar', 'beginner', 1, 'Add -s or -es to the verb with he, she and it.', ['sva'], [
+    mcq('She ___ to college every day.', 'goes', ['go', 'goes', 'going'], 'With she/he/it we use goes, not go.'),
+    fill('He ___ (have) a new phone.', ['has'], 'Have becomes has with he/she/it.'),
+    mcq('They ___ cricket on Sundays.', 'play', ['play', 'plays', 'playing'], 'With they/we/you/I the verb has no -s.'),
+    rw('My brother like music.', 'My brother likes music.', 'Brother = he, so like becomes likes.'),
+    fill('It ___ (be) very hot today.', ['is'], 'It takes is.'),
+  ]),
+  lesson('articles', 'Articles: a, an, the', 'grammar', 'beginner', 1, 'Use an before a vowel sound and a before a consonant sound.', ['articles'], [
+    mcq('I ate ___ apple.', 'an', ['a', 'an', 'the'], 'Apple starts with a vowel sound.'),
+    mcq('She is ___ university student.', 'a', ['a', 'an'], 'University starts with a "yoo" sound, so we use a.'),
+    fill('It takes ___ hour to reach (a or an).', ['an'], 'Hour starts with a silent h, so we use an.'),
+    rw('He is an good teacher.', 'He is a good teacher.', 'Good starts with a consonant sound.'),
+    mcq('___ sun rises in the east.', 'the', ['A', 'An', 'The'], 'There is only one sun, so we use the.'),
+    ord('I need an umbrella.'),
+  ]),
+  lesson('plurals', 'One and many', 'grammar', 'beginner', 1, 'Make plural nouns correctly.', ['plural'], [
+    mcq('One book, two ___.', 'books', ['book', 'books', 'bookes'], 'Most nouns just add -s.'),
+    mcq('One box, two ___.', 'boxes', ['boxs', 'boxes', 'boxies'], 'After x, s, sh, ch we add -es.'),
+    mcq('One child, two ___.', 'children', ['childs', 'childrens', 'children'], 'Child has an irregular plural.'),
+    fill('One city, two ___.', ['cities'], 'Consonant + y becomes -ies.'),
+    rw('I have two brother.', 'I have two brothers.', 'After two we need the plural.'),
+    mcq('Which is correct?', 'There are three men.', ['There are three mans.', 'There are three men.', 'There are three mens.'], 'Man has an irregular plural: men.'),
+    lis('I have three brothers.'),
+  ]),
+  lesson('numbers-time', 'Numbers, age & time', 'conversation', 'beginner', 1, 'Say numbers and tell the time.', ['common'], [
+    mcq('How do you say 15?', 'fifteen', ['fifty', 'fifteen', 'five'], '15 is fifteen. 50 is fifty.'),
+    mcq('How do you say 50?', 'fifty', ['fifty', 'fifteen', 'fifth'], '50 is fifty.'),
+    fill('It is 6:30. We say: half ___ six.', ['past'], 'We say "half past six".'),
+    mcq('What time is 4:45?', 'quarter to five', ['quarter to five', 'quarter past four', 'half past four'], '4:45 is a quarter of an hour before five.'),
+    rw('I am twenty years.', 'I am twenty years old.', 'Age: I am twenty years old.'),
+    ord('It is quarter past nine.'),
+    lis('My birthday is in March.'),
+  ]),
+  lesson('pronunciation-basics', 'Pronunciation: easy sounds', 'speaking', 'beginner', 1, 'Practise clear everyday sentences out loud.', ['pronunciation'], [
+    say('The weather is very nice today.'),
+    say('I think this is the third thing.'),
+    lis('Please sit down.'),
+    say('Would you like some water?'),
+    say('She sells sea shells.'),
+    say('Very good, thank you.'),
+  ]),
+  // ---------------- Unit 2: Everyday English ----------------
+  lesson('daily-vocab', 'Everyday words', 'vocabulary', 'elementary', 2, 'Choose the word that fits the meaning.', ['vocabulary'], [
+    mcq('Another word for "begin" is ___.', 'start', ['start', 'finish', 'stop'], 'Begin and start mean the same.'),
+    mcq('The opposite of "cheap" is ___.', 'expensive', ['small', 'expensive', 'slow'], 'Cheap is low price; expensive is high price.'),
+    fill('A person who is not rude is ___.', ['polite'], 'Polite is the opposite of rude.'),
+    mcq('"Delicious" describes ___.', 'food', ['food', 'weather', 'road'], 'We use delicious for tasty food.'),
+    fill('I want to ___ my English (make it better).', ['improve'], 'Improve means become better.'),
+    ord('I want to improve my English.'),
+    lis('This food is delicious.'),
+  ]),
+  lesson('family-vocab', 'Family & people', 'vocabulary', 'elementary', 2, 'Talk about your family.', ['vocabulary'], [
+    mcq('Your mother\'s brother is your ___.', 'uncle', ['uncle', 'cousin', 'nephew'], 'Your parents\' brothers are your uncles.'),
+    mcq('Your father\'s father is your ___.', 'grandfather', ['grandfather', 'brother-in-law', 'nephew'], 'Grandfather = father of your parent.'),
+    mcq('Your brother\'s daughter is your ___.', 'niece', ['niece', 'nephew', 'aunt'], 'A niece is a girl; a nephew is a boy.'),
+    fill('My sister\'s husband is my brother-in-___.', ['law'], 'Brother-in-law.'),
+    mcq('Parents are your mother and ___.', 'father', ['father', 'uncle', 'cousin'], 'Parents = mother + father.'),
+    ord('My grandmother lives with us.'),
+    lis('I have two brothers and one sister.'),
+    say('This is my family.'),
+  ]),
+  lesson('food-vocab', 'Food & restaurant', 'vocabulary', 'elementary', 2, 'Order food politely.', ['vocabulary'], [
+    mcq('You drink ___.', 'water', ['water', 'rice', 'bread'], 'We drink liquids.'),
+    mcq('Which word means very tasty?', 'delicious', ['delicious', 'spicy', 'sour'], 'Delicious = very tasty.'),
+    fill('Can I see the ___, please? (it lists the food and prices)', ['menu'], 'A menu lists food and prices.'),
+    mcq('You ask for the bill:', 'Could I have the bill, please?', ['Could I have the bill, please?', 'Give me bill.', 'Bill is needed to me.'], 'Could I have ... , please? is polite.'),
+    ord('I would like a cup of tea.'),
+    lis('The soup is too hot.'),
+    say('I would like a glass of water, please.'),
+  ]),
+  lesson('past-simple', 'Past simple: yesterday and last week', 'grammar', 'elementary', 2, 'Use the past form of the verb for finished actions.', ['past'], [
+    mcq('Yesterday I ___ to the market.', 'went', ['go', 'went', 'goes'], 'Go is irregular: go - went.'),
+    fill('We ___ (watch) a movie last night.', ['watched'], 'Regular verbs take -ed.'),
+    mcq('She did not ___ the answer.', 'know', ['know', 'knew', 'known'], 'After did / did not we use the base verb.'),
+    rw('I eat rice yesterday.', 'I ate rice yesterday.', 'Eat is irregular: eat - ate.'),
+    fill('They ___ (buy) a car two years ago.', ['bought'], 'Buy - bought.'),
+    ord('We visited Madurai last year.'),
+    lis('She bought a new saree.'),
+  ]),
+  lesson('present-continuous', 'Right now: I am doing', 'grammar', 'elementary', 2, 'Talk about actions happening now.', ['tense'], [
+    mcq('Right now, I ___ English.', 'am studying', ['study', 'am studying', 'studying'], 'For actions happening now: am/is/are + verb-ing.'),
+    mcq('She ___ TV at the moment.', 'is watching', ['watches', 'is watching', 'watching'], 'She + is + verb-ing.'),
+    fill('They ___ (play) cricket now.', ['are playing'], 'They + are + playing.'),
+    rw('He is read a book.', 'He is reading a book.', 'After is we need verb-ing.'),
+    mcq('Which is correct?', 'We are going to college.', ['We going to college.', 'We are going to college.', 'We is going to college.'], 'We + are + going.'),
+    ord('I am waiting for the bus.'),
+  ]),
+  lesson('questions-wh', 'Asking questions', 'grammar', 'elementary', 2, 'Word order in questions.', ['word_order'], [
+    mcq('Choose the correct question.', 'Where do you live?', ['Where you live?', 'Where do you live?', 'Where live you?'], 'Question word + do/does + subject + verb.'),
+    rw('What you are doing?', 'What are you doing?', 'The helping verb comes before the subject.'),
+    rw('Where you live?', 'Where do you live?', 'Use do/does in questions about habits.'),
+    mcq('___ is your birthday? (the date)', 'When', ['When', 'Who', 'Why'], 'When asks about time.'),
+    mcq('___ is that man? (the person)', 'Who', ['Who', 'Where', 'How'], 'Who asks about people.'),
+    ord('How much does this cost?'),
+    lis('Where are you going?'),
+    say('What do you do in your free time?'),
+  ]),
+  lesson('can-could', 'Can, could & polite requests', 'grammar', 'elementary', 2, 'Ask for things politely.', ['modals'], [
+    mcq('Polite request:', 'Could you help me, please?', ['Help me.', 'Could you help me, please?', 'You help me now.'], 'Could you ... , please? is polite.'),
+    mcq('I ___ swim. (I am able to)', 'can', ['can', 'cans', 'am can'], 'Can has no -s and no "am".'),
+    mcq('She ___ speak Hindi.', 'can', ['can', 'cans', 'can to'], 'Can + base verb.'),
+    rw('He can speaks English.', 'He can speak English.', 'After can we use the base verb.'),
+    fill('May I ___ in? (enter)', ['come'], 'May I come in?'),
+    ord('Can I borrow your pen?'),
+    say('Could you please open the window?'),
+  ]),
+  lesson('places-prepositions', 'in / on / at', 'grammar', 'elementary', 2, 'Prepositions of place and time.', ['prepositions'], [
+    mcq('I live ___ Chennai.', 'in', ['in', 'on', 'at'], 'Use in for cities and countries.'),
+    mcq('The meeting is ___ Monday.', 'on', ['in', 'on', 'at'], 'Use on for days.'),
+    mcq('See you ___ 5 o\'clock.', 'at', ['in', 'on', 'at'], 'Use at for clock times.'),
+    fill('My birthday is ___ June (in / on / at).', ['in'], 'Use in for months.'),
+    mcq('The book is ___ the table.', 'on', ['in', 'on', 'at'], 'On = touching the surface.'),
+    rw('I am interested on music.', 'I am interested in music.', 'Interested in.'),
+    ord('The keys are on the table.'),
+  ]),
+  // ---------------- Unit 3: Real conversations ----------------
+  lesson('shopping-phrases', 'Shopping & bargaining', 'conversation', 'intermediate', 3, 'Useful phrases in shops.', ['common'], [
+    mcq('Ask the price:', 'How much is this?', ['How much is this?', 'What is the cost of this one is?', 'Price tell me.'], 'How much is this? is the simple, natural question.'),
+    mcq('It is too expensive. You say:', 'Can you give a discount?', ['Can you give a discount?', 'Make it free.', 'Discount you give?'], 'Polite and clear.'),
+    fill('Do you have this in a bigger ___? (S, M, L)', ['size'], 'Size.'),
+    mcq('You want to pay by card:', 'Can I pay by card?', ['Can I pay by card?', 'Card I can pay?', 'I pay card can?'], 'Can I + verb?'),
+    ord('I am just looking, thank you.'),
+    lis('Can I try this on?'),
+    say('How much does this cost?'),
+  ]),
+  lesson('directions-travel', 'Directions & travel', 'conversation', 'intermediate', 3, 'Ask for and give directions.', ['common'], [
+    mcq('Ask the way:', 'Excuse me, how do I get to the station?', ['Excuse me, how do I get to the station?', 'Station way tell me.', 'Where station is going?'], 'Start with Excuse me, then ask politely.'),
+    mcq('Go ___ and turn left at the signal.', 'straight', ['straight', 'straightly', 'forward-forward'], 'Go straight.'),
+    mcq('The bank is ___ the post office.', 'next to', ['next to', 'nearly', 'beside to'], 'Next to = beside.'),
+    fill('Turn ___ at the signal. (the opposite of left)', ['right'], 'Right.'),
+    ord('Take the second turning on the left.'),
+    lis('The bus stop is near the market.'),
+    say('Excuse me, where is the bus stand?'),
+  ]),
+  lesson('future-forms', 'will / going to', 'grammar', 'intermediate', 3, 'Talk about the future.', ['tense'], [
+    mcq('Tomorrow I ___ my friend.', 'will meet', ['met', 'will meet', 'meeting'], 'will + base verb.'),
+    mcq('Look at the clouds! It ___ rain.', 'is going to', ['is going to', 'will to', 'goes to'], 'Use going to when you can see signs.'),
+    rw('She will goes to Delhi.', 'She will go to Delhi.', 'After will we use the base verb.'),
+    fill('I ___ going to start a new course (am / is / are).', ['am'], 'I am going to.'),
+    mcq('Promise: I ___ help you.', 'will', ['will', 'am', 'did'], 'Use will for promises.'),
+    ord('We are going to visit Ooty.'),
+    lis('I will call you tomorrow.'),
+  ]),
+  lesson('present-perfect', 'have / has done', 'grammar', 'intermediate', 3, 'Experiences and recent actions.', ['tense'], [
+    mcq('I ___ already eaten.', 'have', ['have', 'has', 'had'], 'I/you/we/they + have.'),
+    mcq('She ___ lived here for five years.', 'has', ['have', 'has', 'is'], 'She/he/it + has.'),
+    mcq('Which is correct?', 'I have seen that movie.', ['I have saw that movie.', 'I have seen that movie.', 'I am seen that movie.'], 'have + past participle (seen).'),
+    fill('He has ___ (finish) his work.', ['finished'], 'has + finished.'),
+    rw('I have see him.', 'I have seen him.', 'Use the past participle: seen.'),
+    ord('Have you ever been to Mumbai?'),
+    lis('I have never tried sushi.'),
+  ]),
+  lesson('comparatives', 'Comparing things', 'grammar', 'intermediate', 3, 'bigger, more beautiful, the best.', ['common'], [
+    mcq('This phone is ___ than that one. (cheap)', 'cheaper', ['cheaper', 'more cheap', 'cheapest'], 'Short adjectives add -er.'),
+    mcq('She is the ___ student in class. (tall)', 'tallest', ['tallest', 'most tall', 'tallestest'], 'The + adjective-est.'),
+    mcq('This book is ___ than that. (interesting)', 'more interesting', ['more interesting', 'interestinger', 'most interesting'], 'Long adjectives use more.'),
+    rw('This is more better.', 'This is better.', 'Better is already comparative; do not add "more".'),
+    fill('Chennai is ___ than my village. (big)', ['bigger'], 'Big - bigger.'),
+    ord('Today is hotter than yesterday.'),
+  ]),
+  lesson('prepositions', 'Common preposition mistakes', 'grammar', 'intermediate', 3, 'Some verbs do not need a preposition; others need a specific one.', ['prepositions'], [
+    mcq('Let us ___ the plan.', 'discuss', ['discuss', 'discuss about'], 'We discuss something, not "discuss about".'),
+    fill('She is interested ___ music (in, on or at).', ['in'], 'Interested in.'),
+    rw('I am agree with you.', 'I agree with you.', 'Agree is a verb, so we do not use am.'),
+    mcq('He is married ___ my cousin.', 'to', ['with', 'to', 'by'], 'Married to.'),
+    rw('We reached to Chennai at noon.', 'We reached Chennai at noon.', 'Reach does not take "to".'),
+    ord('We discussed the plan yesterday.'),
+    lis('She is married to my cousin.'),
+  ]),
+  lesson('indian-english', 'Fix common Indian-English phrases', 'conversation', 'intermediate', 3, 'Sound natural in international English.', ['common'], [
+    rw('What is your good name?', 'What is your name?', '"Good name" is not needed in international English.'),
+    rw('I will prepone the meeting.', ['I will move the meeting earlier.', 'I will bring the meeting forward.'], '"Prepone" is mostly used in India. Say "move earlier" or "bring forward".'),
+    rw('Please do the needful.', ['Please take the necessary action.', 'Please do what is needed.'], '"Do the needful" sounds old-fashioned. Be specific.'),
+    rw('Please revert back to me.', ['Please reply to me.', 'Please get back to me.'], 'Revert means go back to a previous state. Use reply or get back to me.'),
+    rw('I am having a car.', 'I have a car.', 'Have is a state verb; we do not use it in the continuous here.'),
+    rw('He is knowing the answer.', 'He knows the answer.', 'Know is a state verb; use simple present.'),
+    mcq('Which is natural?', 'Can you explain this to me?', ['Can you explain me this?', 'Can you explain this to me?', 'Explain me this.'], 'Explain something to someone.'),
+  ]),
+  lesson('phone-email', 'Phone calls & polite emails', 'conversation', 'intermediate', 3, 'Communicate politely at work and college.', ['common'], [
+    mcq('Answering the phone politely:', 'Hello, this is Ravi speaking.', ['Hello, this is Ravi speaking.', 'Who you are?', 'Yes tell.'], 'State your name clearly.'),
+    mcq('Ask someone to wait:', 'Could you hold on a moment, please?', ['Could you hold on a moment, please?', 'Wait wait.', 'You stay there.'], 'Polite request.'),
+    mcq('Start an email to your manager Mr. Rao:', 'Dear Mr. Rao,', ['Dear Mr. Rao,', 'Hi dear,', 'Respected sir madam,'], 'Use Dear + title + name.'),
+    fill('Thank you for your quick ___. (answer)', ['reply'], 'Thank you for your reply.'),
+    ord('I am writing to ask about the job.'),
+    lis('Please let me know if you have any questions.'),
+    say('Thank you for your time.'),
+  ]),
+  lesson('pronunciation-sentences', 'Pronunciation: useful sentences', 'speaking', 'intermediate', 3, 'Say real-life sentences clearly.', ['pronunciation'], [
+    say('Can I have a glass of water, please?'),
+    say('I have been learning English for two years.'),
+    say('Could you speak more slowly, please?'),
+    lis('I would like to book a table for two.'),
+    say('Thank you so much for your help.'),
+    say('It was nice talking to you.'),
+  ]),
+  // ---------------- Unit 4: Confident speaker ----------------
+  lesson('interview-phrases', 'Job interview answers', 'conversation', 'upper_intermediate', 4, 'Strong, simple answers for interviews.', ['common'], [
+    mcq('"Tell me about yourself." Best start:', 'I am a final-year engineering student.', ['I am a final-year engineering student.', 'Myself Ravi, I am having 21 years.', 'You see my resume.'], 'Start with a clear, simple fact.'),
+    mcq('Talk about a strength:', 'I am a quick learner and I work well in a team.', ['I am a quick learner and I work well in a team.', 'I am best in everything.', 'No one is like me.'], 'Be confident but realistic.'),
+    mcq('Talk about a weakness:', 'I sometimes spend too long on details, but I am working on it.', ['I sometimes spend too long on details, but I am working on it.', 'I have no weakness.', 'I do not like work.'], 'Show you are improving.'),
+    fill('I have strong communication ___.', ['skills'], 'Communication skills.'),
+    ord('I have two years of experience.'),
+    say('I am a quick learner and I enjoy teamwork.'),
+    lis('Where do you see yourself in five years?'),
+  ]),
+  lesson('conditionals', 'If clauses', 'grammar', 'upper_intermediate', 4, 'Real and imaginary situations.', ['tense'], [
+    mcq('If it rains, we ___ at home.', 'will stay', ['stay', 'will stay', 'would stay'], 'If + present, will + base verb.'),
+    mcq('If I ___ rich, I would travel the world.', 'were', ['am', 'were', 'will be'], 'Imaginary situations use were.'),
+    mcq('If she studies, she ___ pass.', 'will', ['will', 'would', 'did'], 'Real possibility: will.'),
+    rw('If I will see him, I will tell him.', 'If I see him, I will tell him.', 'No "will" in the if-part.'),
+    fill('If I had time, I ___ help you.', ['would'], 'Imaginary: would.'),
+    ord('If you work hard, you will succeed.'),
+  ]),
+  lesson('passive-voice', 'Passive voice', 'grammar', 'upper_intermediate', 4, 'When the action matters more than who did it.', ['tense'], [
+    mcq('English ___ in many countries.', 'is spoken', ['speaks', 'is spoken', 'is speaking'], 'am/is/are + past participle.'),
+    mcq('The letter ___ yesterday.', 'was sent', ['sent', 'was sent', 'is sent'], 'Past: was/were + past participle.'),
+    mcq('Make passive: "They built this bridge."', 'This bridge was built by them.', ['This bridge was built by them.', 'This bridge built by them.', 'This bridge is build by them.'], 'was + built.'),
+    fill('The homework was ___ (do) by all students.', ['done'], 'Past participle of do: done.'),
+    ord('The food was prepared by my mother.'),
+    lis('This book was written in nineteen ninety.'),
+  ]),
+  lesson('reported-speech', 'Reported speech', 'grammar', 'upper_intermediate', 4, 'Tell people what someone said.', ['tense'], [
+    mcq('He said, "I am tired." → He said that he ___ tired.', 'was', ['is', 'was', 'will be'], 'Move one tense back: am → was.'),
+    mcq('She said, "I like tea." → She said that she ___ tea.', 'liked', ['likes', 'liked', 'will like'], 'like → liked.'),
+    mcq('"Where do you live?" → He asked me where I ___.', 'lived', ['live', 'lived', 'do live'], 'Reported questions use normal word order.'),
+    fill('She said, "I can swim." → She said that she ___ swim.', ['could'], 'can → could.'),
+    ord('He said that he was busy.'),
+  ]),
+  lesson('linking-words', 'Linking ideas', 'grammar', 'upper_intermediate', 4, 'but, because, although, so, then.', ['common'], [
+    mcq('I was tired, ___ I finished my work.', 'but', ['but', 'because', 'so'], 'But shows contrast.'),
+    mcq('He missed the bus ___ he woke up late.', 'because', ['because', 'but', 'although'], 'Because gives a reason.'),
+    mcq('___ it was raining, we went out.', 'Although', ['Although', 'Because', 'So'], 'Although shows contrast at the start of a sentence.'),
+    mcq('She studied hard, ___ she passed.', 'so', ['so', 'because', 'but'], 'So shows a result.'),
+    fill('First, mix the flour. ___, add the water. (next)', ['then', 'next'], 'Then / Next show order.'),
+    ord('Although he was tired, he kept working.'),
+  ]),
+  lesson('phrasal-verbs', 'Phrasal verbs', 'vocabulary', 'upper_intermediate', 4, 'Everyday verb + preposition combinations.', ['vocabulary'], [
+    mcq('Please ___ the lights. (stop them)', 'turn off', ['turn off', 'turn on', 'turn in'], 'Turn off = stop.'),
+    mcq('I ___ my old friend yesterday. (met by chance)', 'ran into', ['ran into', 'ran off', 'ran away'], 'Run into = meet by chance.'),
+    mcq('Please ___ this form. (write the details)', 'fill in', ['fill in', 'fill off', 'fill over'], 'Fill in a form.'),
+    mcq('We ___ of milk. (have none left)', 'ran out', ['ran out', 'ran in', 'ran on'], 'Run out of = have none left.'),
+    fill('I look ___ to meeting you. (anticipate)', ['forward'], 'Look forward to.'),
+    ord('Please switch off your phone.'),
+  ]),
+  lesson('opinions-gd', 'Opinions & group discussion', 'conversation', 'advanced', 4, 'Agree, disagree and add points politely.', ['common'], [
+    mcq('Polite disagreement:', 'I see your point, but I think differently.', ['I see your point, but I think differently.', 'You are wrong.', 'No, never.'], 'Acknowledge first, then disagree.'),
+    mcq('Giving your opinion:', 'In my opinion, online classes are useful.', ['In my opinion, online classes are useful.', 'Online classes useful only.', 'I am opinion that useful.'], 'In my opinion + full sentence.'),
+    mcq('Adding a point:', 'Moreover,', ['Moreover,', 'Because,', 'Although,'], 'Moreover adds another point.'),
+    fill('To sum ___, we should work together. (conclude)', ['up'], 'To sum up.'),
+    ord('I completely agree with you.'),
+    say('In my opinion, practice is very important.'),
+    lis('That is a good point, but I disagree.'),
+  ]),
+  lesson('presentation-phrases', 'Presentations', 'conversation', 'advanced', 4, 'Open, connect and close a short talk.', ['common'], [
+    mcq('Starting a talk:', 'Good morning everyone. Today I will talk about teamwork.', ['Good morning everyone. Today I will talk about teamwork.', 'So, I start now.', 'Listen me please.'], 'Greet, then say the topic.'),
+    mcq('Moving to the next point:', 'Now let me move on to the next point.', ['Now let me move on to the next point.', 'Next I am going.', 'After this, this.'], 'Signposting helps listeners.'),
+    mcq('Ending:', 'Thank you for listening. Are there any questions?', ['Thank you for listening. Are there any questions?', 'My talk is finished.', 'That is all, bye.'], 'Thank the audience and invite questions.'),
+    fill('Let me give you an ___. (a case that shows the idea)', ['example'], 'For example.'),
+    ord('In conclusion, practice makes perfect.'),
+    say('Now let me move on to the next point.'),
+  ]),
+];
